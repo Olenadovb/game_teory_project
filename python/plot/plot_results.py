@@ -8,8 +8,7 @@ import csv
 import math
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-
+ROOT = Path(__file__).resolve().parents[2]
 
 def read_csv(path, required):
     with path.open(encoding='utf-8-sig', newline='') as f:
@@ -178,6 +177,42 @@ def main():
            xlabel='Selected cabal size', ylabel='Number of accomplices')
     ax.grid(alpha=.25); save(fig, '08_cabal_vs_accomplices')
     print(f'Generated 8 figures in {out}')
+
+
+    # 9. Conditional analysis of hopeless men
+    fig, ax = start(
+        'Hopeless men: all vs coalition markets',
+        'Mean fraction of hopeless men'
+    )
+
+    conditional_hopeless = []
+
+    for row in rows:
+        n = int(row['n'])
+
+        selected = [
+            t for t in trials
+            if int(t['n']) == n
+            and t['has_cabal'].lower() == 'true'
+        ]
+
+        if selected:
+            fraction = sum(
+                int(t['hopeless_count']) / n
+                for t in selected
+            ) / len(selected)
+        else:
+            fraction = float('nan')
+
+        conditional_hopeless.append(fraction)
+
+    ax.plot(
+        x,
+        values('avg_hopeless_fraction'), marker='o', label='All markets')
+    ax.plot(x, conditional_hopeless, marker='s', label='Markets with a cabal')
+    pct(ax)
+    ax.legend()
+    save(fig, '09_conditional_hopeless')
 
 
 if __name__ == '__main__':

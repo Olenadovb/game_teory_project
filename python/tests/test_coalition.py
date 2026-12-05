@@ -5,7 +5,7 @@ import unittest
 from itertools import permutations
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'src'))
 
@@ -15,7 +15,8 @@ from stable_matching.coalition import (
     find_one_cabal, find_cabals, build_target_matching, find_accomplices,
     generate_coalition_reports, execute_coalition,
 )
-from run_coalition_experiments import load_figure2, run_trial, summarize, wilson_interval
+
+from python.run.run_coalition_experiments import (load_figure2, run_trial, summarize, wilson_interval)
 
 
 def canonical(cycle):

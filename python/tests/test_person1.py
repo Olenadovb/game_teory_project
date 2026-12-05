@@ -2,7 +2,7 @@ import random
 import unittest
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from itertools import permutations
 from stable_matching import (gale_shapley, generate_preferences, is_stable, partner_ranks,
     exhaustive_individual_search, section2_misreports)

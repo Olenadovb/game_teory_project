@@ -1,0 +1,2 @@
+# Plotting and experimental result visualization
+matplotlib>=3.6,<4

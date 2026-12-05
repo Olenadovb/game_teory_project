@@ -5,7 +5,8 @@ from pathlib import Path
 import random
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'src'))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'src'))
 from stable_matching import (gale_shapley, is_stable, generate_preferences, 
                              partner_ranks, exhaustive_individual_search, sample_individual_search, section2_misreports)
 

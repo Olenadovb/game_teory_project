@@ -12,7 +12,7 @@ import random
 import statistics
 import sys
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
 
 from stable_matching.core import gale_shapley, generate_preferences, is_stable, partner_ranks

@@ -1,12 +1,12 @@
 # Huang (2006) — Baseline and individual manipulation
 
-Copy the files into your existing Git repository root. Requires Python 3.9+ only; no packages or pip installation are necessary.
+Copy the files into your existing Git repository root.Requires Python 3.9+. This part uses only the standard library; the shared `requirements.txt` also installs Matplotlib for plots. Install it once per virtual environment.
 
 ## Files
 - `src/stable_matching/core.py`: preference validation, Gale–Shapley, stability, ranks.
 - `src/stable_matching/manipulation.py`: individual misreports, Lemma 1/2 report generators.
-- `run_experiments.py`: baseline, single-man manipulation and random Section 2 checks; CSV output.
-- `tests/test_person1.py`: correctness, individual strategy-proofness, Lemmas 1/2 and paper Figure 2 example.
+- `python/run/run_experiments.py`: baseline, single-man manipulation and random Section 2 checks; CSV output.
+- `python/tests/test_person1.py`: correctness, individual strategy-proofness, Lemmas 1/2 and paper Figure 2 example.
 - `outputs/person1_results.csv`: generated after running.
 
 ## Run in VS Code terminal (repository root)
@@ -15,26 +15,28 @@ macOS/Linux:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m unittest discover -s tests -v
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -p test_person1.py -v
 python run_experiments.py
 ```
 
 Windows PowerShell:
 ```powershell
 py -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m unittest discover -s tests -v
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -p test_person1.py -v
 python run_experiments.py
 ```
 
 To do a faster demo:
 ```bash
-python run_experiments.py --trials 10 --sizes 3 4 5 --seed 42
+python python/run/run_experiments.py --trials 10 --sizes 3 4 5 --seed 42
 ```
 
 More trials:
 ```bash
-python run_experiments.py --trials 500 --sizes 3 4 5 10 --seed 42
+python python/run/run_experiments.py --trials 500 --sizes 3 4 5 10 --seed 42
 ```
 
 ## Definitions
