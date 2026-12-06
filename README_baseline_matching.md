@@ -50,7 +50,7 @@ python -m unittest discover -s python/tests -p 'test_baseline_matching.py' -v
 ## 2. Run experiments
 
 ```bash
-python python/run/run_experiments.py --trials 500 --sizes 3 4 5 10 --seed 42
+python python/run/run_baseline_experiments.py --trials 500 --sizes 3 4 5 10 --seed 42
 ```
 
 The command writes two CSV files into `outputs/results/baseline/`.

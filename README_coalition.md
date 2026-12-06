@@ -52,7 +52,7 @@ Skip environment creation if one is already configured. Install dependencies onl
 ### 2. Run tests
 
 ```bash
-python -m unittest discover -s python/tests -p python/test/test_person2.py -v
+python -m unittest discover -s python/tests -p 'test_coalition.py' -v
 ```
 
 To run all project tests:

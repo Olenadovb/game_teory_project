@@ -24,7 +24,7 @@ python python/run/run_random_stable_experiments.py --trials 100 --sizes 3 4 5 6 
 python python/plot/plot_results.py --strategy random_stable --input-dir outputs/results
 ```
 
-Results go to `outputs/result/random_stable/`.
+Results go to `outputs/results/random_stable/`.
 
 
 ## Reading the results
