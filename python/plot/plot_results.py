@@ -1,13 +1,15 @@
-"""Generate PNG figures from coalition and victim experiment results.
+"""Generate PNGs from saved coalition, victim and random-stable experiment results.
 
-Usage:
+Usage from the project root:
     python plot_results.py --strategy coalition --input-dir data/results/coalition
     python plot_results.py --strategy victim --input-dir data/results/victim
     python plot_results.py --strategy both --input-dir data/results
 
-With --strategy both, input-dir can contain both CSV sets directly or
-separate coalition/ and victim/ subdirectories.
-Requires matplotlib; no pandas or experiment rerun is necessary.
+    python python/plot/plot_results.py --strategy random_stable
+    python python/plot/plot_results.py --strategy all --input-dir data/results
+
+Use 'both' for coalition + victim. Use 'all' to include random_stable.
+An input root may contain flat files or one subdirectory per strategy.
 """
 import argparse
 import csv
@@ -366,9 +368,130 @@ def plot_victim_results(input_dir, out):
     print(f'Generated {figure_count} victim figures in {out}')
 
 
+def plot_random_stable_results(input_dir, out):
+    """Draw Section 6 figures from the runner's saved CSV and exact examples."""
+    from fractions import Fraction
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import PercentFormatter
+
+    out.mkdir(parents=True, exist_ok=True)
+
+    def save(fig, name):
+        path = out / (name + '.png')
+        fig.savefig(path, dpi=180, bbox_inches='tight')
+        plt.close(fig)
+        print(f'Saved {path}')
+
+    examples_path = input_dir / 'random_stable_examples.json'
+    summary_path = input_dir / 'random_stable_results.csv'
+    if examples_path.is_file():
+        examples = json.loads(examples_path.read_text(encoding='utf-8'))
+        case = examples['helper_reward']
+        m = str(case['focus_man'])
+        before, after = [[float(Fraction(s)) for s in case[key][m]]
+                         for key in ('top_k_before', 'top_k_after')]
+        k = list(range(1, len(before) + 1))
+        fig, ax = plt.subplots(figsize=(7.2, 4.4), layout='constrained')
+        ax.step([0] + k, [0] + before, where='post', marker='o', label='Truthful')
+        ax.step([0] + k, [0] + after, where='post', marker='s', linestyle='--', label='After reports')
+        ax.set(title='A rewarded helper in the 4 × 4 example', xlabel='Top k on the true preference list',
+               ylabel='Probability of receiving a top-k partner', xticks=k, ylim=(0, 1.06))
+        ax.yaxis.set_major_formatter(PercentFormatter(1))
+        ax.legend()
+        save(fig, '08_helper_top_k_example')
+        if not summary_path.is_file():
+            print('Only the example plot is available. Run the trials to generate figures 01–07.')
+            return
+
+    checks = [('t6_inclusion', 'T6 · inclusion'), ('t6_order', 'T6 · order'),
+              ('women_optimal_preserved', 'Women-optimal'),
+              ('t7_new_outcomes', 'T7 · new outcomes'), ('cor2_dominance', 'Cor. 2 · top-k')]
+    groups = [('cabal', 'Cabal'), ('helpers', 'Helpers outside cabal'), ('others', 'Others')]
+    required = ['n', 'with_cabal', 'eligible', 'eligible_helper_markets', 'eligible_helpers',
+                'mean_old_count', 'mean_new_count', 'mean_expansion_ratio', 'mean_true_stability',
+                'share_any_helper_gains', 'share_all_helpers_gain']
+    required += ['mean_gain_' + group for group, _ in groups]
+    required += ['helper_share_' + outcome for outcome in ('better', 'same', 'worse')]
+    required += [key + suffix for key, _ in checks for suffix in ('_flags', '_tested')]
+    rows = sorted(read_csv(summary_path, required), key=lambda r: int(r['n']))
+    x = list(range(len(rows)))
+
+    def values(key):
+        return [number(r, key) for r in rows]
+
+    def axes(title, ylabel, denominator, unit='markets', percent=False):
+        fig, ax = plt.subplots(figsize=(8, 4.8), layout='constrained')
+        labels = [f"{r['n']}\n({r[denominator]})" for r in rows]
+        ax.set(title=title, xlabel=f'Market size n ({unit} in parentheses)', ylabel=ylabel,
+               xticks=x, xticklabels=labels, xlim=(-.5, len(x) - .5))
+        ax.grid(axis='y', alpha=.25)
+        ax.set_axisbelow(True)
+        if percent:
+            ax.set_ylim(0, 1.06)
+            ax.yaxis.set_major_formatter(PercentFormatter(1))
+        for i, r in enumerate(rows):
+            if int(r[denominator]) == 0:
+                ax.text(i, .05, 'N/A', ha='center', transform=ax.get_xaxis_transform())
+        return fig, ax
+
+    fig, ax = axes('Stable matchings on markets with a selected cabal', 'Mean number of matchings', 'with_cabal')
+    ax.bar([i - .18 for i in x], values('mean_old_count'), .36, label='Truthful lists')
+    ax.bar([i + .18 for i in x], values('mean_new_count'), .36, label='Reported lists')
+    ax.legend()
+    save(fig, '01_stable_matching_counts')
+
+    fig, ax = axes('How much does the stable set expand?', 'Mean of |L′| / |L| per market', 'with_cabal')
+    ax.axhline(1, linestyle=':', color='gray', label='Same number of matchings')
+    ax.plot(x, values('mean_expansion_ratio'), 'o-', label='Markets with a cabal')
+    ax.legend()
+    save(fig, '02_expansion_ratio')
+
+    fig, ax = plt.subplots(figsize=(8, 4.8), layout='constrained')
+    for j, (key, _) in enumerate(checks):
+        for i, row in enumerate(rows):
+            tested, flags = int(row[key + '_tested']), int(row[key + '_flags'])
+            label = f'{flags}/{tested}' if tested else 'N/A'
+            color = 'darkred' if flags else ('black' if tested else 'gray')
+            ax.text(i, j, label, ha='center', va='center', color=color)
+    ax.set(title='Diagnostic flags / markets tested', xlabel='Market size n',
+           xticks=x, xticklabels=[r['n'] for r in rows], xlim=(-.5, len(x) - .5),
+           yticks=range(len(checks)), yticklabels=[label for _, label in checks],
+           ylim=(len(checks) - .5, -.5))
+    save(fig, '03_theorem_diagnostics')
+
+    fig, ax = axes('Expected true-rank gain in eligible markets', 'Mean gain (before − after)', 'eligible')
+    ax.axhline(0, color='gray', linewidth=.8)
+    for (group, label), marker in zip(groups, ('o', 's', '^')):
+        ax.plot(x, values('mean_gain_' + group), marker=marker, label=label)
+    ax.legend()
+    save(fig, '04_gain_by_role')
+
+    fig, ax = axes('Individual helpers in eligible markets', 'Share of helper observations',
+                   'eligible_helpers', unit='helpers', percent=True)
+    bottom = [0.] * len(rows)
+    for key, label in [('better', 'Improved'), ('same', 'Unchanged'), ('worse', 'Worsened')]:
+        share = values('helper_share_' + key)
+        ax.bar(x, share, bottom=bottom, label=label)
+        bottom = [a + b for a, b in zip(bottom, share)]
+    ax.legend()
+    save(fig, '05_helper_outcomes')
+
+    fig, ax = axes('How often do helpers strictly gain?', 'Share of eligible markets with helpers',
+                   'eligible_helper_markets', percent=True)
+    ax.bar([i - .18 for i in x], values('share_any_helper_gains'), .36, label='At least one helper')
+    ax.bar([i + .18 for i in x], values('share_all_helpers_gain'), .36, label='All helpers')
+    ax.legend()
+    save(fig, '06_markets_with_rewarded_helpers')
+
+    fig, ax = axes('Stability under true preferences after the reports', 'Mean P(true-stable outcome)',
+                   'with_cabal', percent=True)
+    ax.plot(x, values('mean_true_stability'), 'o-')
+    save(fig, '07_true_stability_probability')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--strategy', choices=['coalition', 'victim', 'both'],
+    parser.add_argument('--strategy', choices=['coalition', 'victim', 'random_stable', 'both', 'all'],
                         default='coalition', help='Strategy to visualize')
     parser.add_argument('--input-dir', type=Path, default=ROOT / 'outputs')
     parser.add_argument('--output-dir', type=Path, default=None)
@@ -381,25 +504,31 @@ def main():
     except ImportError:
         parser.exit(1, 'Install matplotlib first: python -m pip install matplotlib\n')
 
-    strategies = ['coalition', 'victim'] if args.strategy == 'both' else [args.strategy]
+    plotters = {'coalition': plot_coalition_results, 'victim': plot_victim_results,
+               'random_stable': plot_random_stable_results}
+    modes = {'both': ('coalition', 'victim'), 'all': tuple(plotters)}
+    strategies = modes.get(args.strategy, (args.strategy,))
+    combined = len(strategies) > 1
     for strategy in strategies:
         input_dir = args.input_dir
-        # Both flat output layouts and data/results/<strategy>/ are supported.
-        if args.strategy == 'both' and (input_dir / strategy / f'{strategy}_results.csv').is_file():
-            input_dir = input_dir / strategy
-
+        nested = input_dir / strategy
+        inputs = [f'{strategy}_results.csv']
+        if strategy == 'random_stable':
+            inputs.append('random_stable_examples.json')
+        # Combined modes prefer per-strategy directories. A direct single-mode
+        # input wins over nested files when it already contains the summary.
+        if (combined or not (input_dir / inputs[0]).is_file()) and any(
+                (nested / name).is_file() for name in inputs):
+            input_dir = nested
         if args.output_dir is not None:
-            out = args.output_dir / strategy if args.strategy == 'both' else args.output_dir
-        elif args.strategy == 'both' and input_dir == args.input_dir:
+            out = args.output_dir / strategy if combined else args.output_dir
+        elif combined and input_dir == args.input_dir:
             out = input_dir / 'figures' / strategy
         else:
             out = input_dir / 'figures'
 
         try:
-            if strategy == 'coalition':
-                plot_coalition_results(input_dir, out)
-            else:
-                plot_victim_results(input_dir, out)
+            plotters[strategy](input_dir, out)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             parser.exit(1, f'{exc}\nCheck or run run_{strategy}_experiments.py first.\n')
 
