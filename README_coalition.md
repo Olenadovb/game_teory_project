@@ -19,10 +19,10 @@ The Monte Carlo experiment uses 1,000 randomly generated preference profiles for
 | `python/plot/plot_results.py` | Generates plots from existing experiment CSV files, including conditional analysis of hopeless men. |
 | `python/analyze/analyze_coalition_diagnostics.py` | Optional independent checks of two theorem-related examples. |
 | `requirements.txt` | Shared project dependencies (Matplotlib for plots). |
-| `outputs/coalition_trials.csv` | Individual trial results and seeds. |
-| `outputs/coalition_results.csv` | Aggregated statistics by market size. |
-| `outputs/coalition_diagnostics.jsonl` | Full data for flagged theorem-related cases. |
-| `outputs/figures/` | Generated plots. |
+| `outputs/results/coalition/coalition_trials.csv` | Individual trial results and seeds. |
+| `outputs/results/coalition/coalition_results.csv` | Aggregated statistics by market size. |
+| `outputs/results/coalition/coalition_diagnostics.jsonl` | Full data for flagged cases (generated locally). |
+| `outputs/results/coalition/figures/` | Generated plots. |
 
 
 ## How to run
@@ -68,6 +68,7 @@ python python/run/run_coalition_experiments.py --figure2-only
 
 Expected result: `Figure 2 replication: PASS`. The algorithm discovers the cabal B–D and its accomplices A and E. B and D improve their ranks from 3 to 1, while the other men retain their original partners.
 
+
 ### 4. Run Monte Carlo experiments
 
 Quick test (30 trials):
@@ -79,18 +80,26 @@ python python/run/run_coalition_experiments.py --trials 10 --sizes 3 5 10 --seed
 Full experiment (6,000 trials):
 
 ```bash
-python python/run/run_coalition_experiments.py --trials 1000 --sizes 3 5 10 20 50 100 --seed 42
+python python/run/run_coalition_experiments.py --trials 1000 --sizes 3 5 10 20 50 100 --seed 42 --output-dir outputs/results/coalition
 ```
 
-`--trials` specifies the number of trials per market size. The default output directory is `outputs/`. Rerunning with the same output directory overwrites the coalition result files.
+The results are saved in `outputs/results/coalition/`.
+
 
 ### 5. Generate plots
 
 ```bash
-python python/plot/plot_results.py
+python python/plot/plot_results.py --strategy coalition --input-dir outputs/results/coalition
 ```
 
-The script reads the existing CSV files and saves figures in `outputs/figures/` without rerunning the experiments. The conditional hopeless-men plot compares all markets with markets containing at least one cabal. For pilot results, use `python plot_results.py --input-dir outputs/pilot`.
+The script reads the saved CSV files and generates figures in `outputs/results/coalition/figures/`.
+
+To generate plots from a quick test:
+
+```bash
+python python/plot/plot_results.py --strategy coalition --input-dir outputs/pilot
+```
+
 
 ### 6. Inspect theorem diagnostics
 
