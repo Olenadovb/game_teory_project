@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
-sys.path.insert(0, str(ROOT / 'python' / 'run'))
+sys.path.insert(0, str(ROOT / 'python'))
 from stable_matching.core import generate_preferences, is_stable
 from stable_matching.random_stable import analyze_market, enumerate_stable_matchings, section6_reports
 import run.run_random_stable_experiments as runner

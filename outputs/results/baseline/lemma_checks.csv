@@ -1,0 +1,5 @@
+n,trials,lemma1_passed,lemma2_passed,lemma1_strict_improvement,lemma1_no_change,lemma2_changed,lemma1_pass_rate_pct,lemma2_pass_rate_pct,lemma1_improvement_rate_pct
+3,500,500,500,2,498,0,100.0,100.0,0.4
+4,500,500,500,6,494,0,100.0,100.0,1.2
+5,500,500,500,12,488,0,100.0,100.0,2.4
+10,500,500,500,27,473,0,100.0,100.0,5.4
