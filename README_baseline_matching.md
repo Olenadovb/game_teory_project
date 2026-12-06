@@ -67,7 +67,7 @@ Each random market also generates **one Lemma 1** and **one Lemma 2** test using
 ## 3. Generate graphs
 
 ```bash
-python python/plot/plot_person1.py
+python python/plot/plot_baseline_results.py
 ```
 
 Saved files:

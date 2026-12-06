@@ -15,7 +15,7 @@ The Monte Carlo experiment uses 1,000 randomly generated preference profiles for
 | `src/stable_matching/coalition.py` | Envy graph, cycle detection, SCC classification and coalition manipulation. |
 | `data/figure2.json` | Fixed preference lists and expected results from Figure 2. |
 | `python/run/run_coalition_experiments.py` | Figure 2 replication and Monte Carlo experiments. |
-| `python/tests/test_person2.py` | Tests for graphs, coalition strategies and experimental results. |
+| `python/tests/test_coalition.py` | Tests for graphs, coalition strategies and experimental results. |
 | `python/plot/plot_results.py` | Generates plots from existing experiment CSV files, including conditional analysis of hopeless men. |
 | `python/analyze/analyze_coalition_diagnostics.py` | Optional independent checks of two theorem-related examples. |
 | `requirements.txt` | Shared project dependencies (Matplotlib for plots). |
