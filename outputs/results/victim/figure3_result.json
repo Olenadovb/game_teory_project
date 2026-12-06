@@ -1,0 +1,581 @@
+{
+  "paper_data": {
+    "men_prefs": {
+      "0": [
+        1,
+        3,
+        0,
+        2,
+        4
+      ],
+      "1": [
+        2,
+        3,
+        1,
+        0,
+        4
+      ],
+      "2": [
+        0,
+        3,
+        2,
+        1,
+        4
+      ],
+      "3": [
+        0,
+        4,
+        1,
+        2,
+        3
+      ],
+      "4": [
+        3,
+        0,
+        1,
+        2,
+        4
+      ]
+    },
+    "women_prefs": {
+      "0": [
+        1,
+        0,
+        3,
+        2,
+        4
+      ],
+      "1": [
+        2,
+        1,
+        0,
+        3,
+        4
+      ],
+      "2": [
+        0,
+        2,
+        1,
+        4,
+        3
+      ],
+      "3": [
+        4,
+        3,
+        1,
+        2,
+        0
+      ],
+      "4": [
+        3,
+        1,
+        4,
+        2,
+        0
+      ]
+    },
+    "expected_baseline": {
+      "0": 0,
+      "1": 1,
+      "2": 2,
+      "3": 4,
+      "4": 3
+    },
+    "expected_pairs": [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "expected_a_matching": {
+      "0": 2,
+      "1": 1,
+      "2": 0,
+      "3": 4,
+      "4": 3
+    },
+    "expected_alliance": [
+      0,
+      2,
+      1
+    ]
+  },
+  "valid_pairs": [
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      2,
+      1
+    ]
+  ],
+  "alliance": {
+    "alliance": [
+      0,
+      2,
+      1
+    ],
+    "actions": [
+      [
+        0,
+        2
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "probabilities": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "outcomes": [
+      {
+        "victim": 0,
+        "benefiter": 2,
+        "baseline": {
+          "1": 1,
+          "2": 2,
+          "0": 0,
+          "4": 3,
+          "3": 4
+        },
+        "target_matching": {
+          "1": 1,
+          "2": 0,
+          "0": 2,
+          "4": 3,
+          "3": 4
+        },
+        "new_matching": {
+          "2": 1,
+          "0": 2,
+          "1": 0,
+          "4": 3,
+          "3": 4
+        },
+        "reported_preferences": {
+          "0": [
+            1,
+            3,
+            2,
+            0,
+            4
+          ],
+          "1": [
+            2,
+            3,
+            1,
+            0,
+            4
+          ],
+          "2": [
+            0,
+            3,
+            2,
+            1,
+            4
+          ],
+          "3": [
+            0,
+            4,
+            1,
+            2,
+            3
+          ],
+          "4": [
+            3,
+            0,
+            1,
+            2,
+            4
+          ]
+        },
+        "ranks_before": {
+          "1": 3,
+          "2": 3,
+          "0": 3,
+          "4": 1,
+          "3": 2
+        },
+        "ranks_after": {
+          "2": 4,
+          "0": 4,
+          "1": 4,
+          "4": 1,
+          "3": 2
+        },
+        "comparison": {
+          "0": "worse",
+          "1": "worse",
+          "2": "worse",
+          "3": "same",
+          "4": "same"
+        },
+        "victim_gets_target": true,
+        "victim_worse": true,
+        "benefiter_improved": false,
+        "others_no_worse": false,
+        "lemma4_holds": false,
+        "target_realized": false,
+        "target_stable_reported": false,
+        "stable_reported": true,
+        "stable_true": true,
+        "victim_loss": 1,
+        "benefiter_gain": -1
+      },
+      {
+        "victim": 2,
+        "benefiter": 1,
+        "baseline": {
+          "1": 1,
+          "2": 2,
+          "0": 0,
+          "4": 3,
+          "3": 4
+        },
+        "target_matching": {
+          "1": 2,
+          "2": 1,
+          "0": 0,
+          "4": 3,
+          "3": 4
+        },
+        "new_matching": {
+          "2": 1,
+          "1": 2,
+          "0": 0,
+          "4": 3,
+          "3": 4
+        },
+        "reported_preferences": {
+          "0": [
+            1,
+            3,
+            0,
+            2,
+            4
+          ],
+          "1": [
+            2,
+            3,
+            1,
+            0,
+            4
+          ],
+          "2": [
+            0,
+            3,
+            1,
+            2,
+            4
+          ],
+          "3": [
+            0,
+            4,
+            1,
+            2,
+            3
+          ],
+          "4": [
+            3,
+            0,
+            1,
+            2,
+            4
+          ]
+        },
+        "ranks_before": {
+          "1": 3,
+          "2": 3,
+          "0": 3,
+          "4": 1,
+          "3": 2
+        },
+        "ranks_after": {
+          "2": 4,
+          "1": 1,
+          "0": 3,
+          "4": 1,
+          "3": 2
+        },
+        "comparison": {
+          "0": "same",
+          "1": "improved",
+          "2": "worse",
+          "3": "same",
+          "4": "same"
+        },
+        "victim_gets_target": true,
+        "victim_worse": true,
+        "benefiter_improved": true,
+        "others_no_worse": true,
+        "lemma4_holds": true,
+        "target_realized": true,
+        "target_stable_reported": true,
+        "stable_reported": true,
+        "stable_true": false,
+        "victim_loss": 1,
+        "benefiter_gain": 2
+      },
+      {
+        "victim": 1,
+        "benefiter": 0,
+        "baseline": {
+          "1": 1,
+          "2": 2,
+          "0": 0,
+          "4": 3,
+          "3": 4
+        },
+        "target_matching": {
+          "1": 0,
+          "2": 2,
+          "0": 1,
+          "4": 3,
+          "3": 4
+        },
+        "new_matching": {
+          "0": 1,
+          "2": 2,
+          "1": 0,
+          "4": 3,
+          "3": 4
+        },
+        "reported_preferences": {
+          "0": [
+            1,
+            3,
+            0,
+            2,
+            4
+          ],
+          "1": [
+            2,
+            3,
+            0,
+            1,
+            4
+          ],
+          "2": [
+            0,
+            3,
+            2,
+            1,
+            4
+          ],
+          "3": [
+            0,
+            4,
+            1,
+            2,
+            3
+          ],
+          "4": [
+            3,
+            0,
+            1,
+            2,
+            4
+          ]
+        },
+        "ranks_before": {
+          "1": 3,
+          "2": 3,
+          "0": 3,
+          "4": 1,
+          "3": 2
+        },
+        "ranks_after": {
+          "0": 1,
+          "2": 3,
+          "1": 4,
+          "4": 1,
+          "3": 2
+        },
+        "comparison": {
+          "0": "improved",
+          "1": "worse",
+          "2": "same",
+          "3": "same",
+          "4": "same"
+        },
+        "victim_gets_target": true,
+        "victim_worse": true,
+        "benefiter_improved": true,
+        "others_no_worse": true,
+        "lemma4_holds": true,
+        "target_realized": true,
+        "target_stable_reported": true,
+        "stable_reported": true,
+        "stable_true": false,
+        "victim_loss": 1,
+        "benefiter_gain": 2
+      }
+    ],
+    "ranks_before": {
+      "1": 3,
+      "2": 3,
+      "0": 3,
+      "4": 1,
+      "3": 2
+    },
+    "expected_ranks": {
+      "0": 2.6666666666666665,
+      "1": 3.0,
+      "2": 3.6666666666666665,
+      "3": 2.0,
+      "4": 1.0
+    },
+    "expected_improvement": {
+      "0": 0.3333333333333335,
+      "1": 0.0,
+      "2": -0.6666666666666665,
+      "3": 0.0,
+      "4": 0.0
+    },
+    "risk_probability": {
+      "0": 0.3333333333333333,
+      "1": 0.6666666666666666,
+      "2": 0.6666666666666666,
+      "3": 0.0,
+      "4": 0.0
+    },
+    "all_members_expected_improvement": false,
+    "all_members_risk_free": false,
+    "all_lemma4_hold": false,
+    "all_reported_stable": true
+  },
+  "blocking_pairs_in_a_target": [
+    [
+      3,
+      0
+    ]
+  ],
+  "stable_reported_matching_counts": [
+    1,
+    2,
+    2
+  ],
+  "alternative_a_reports": [
+    {
+      "report": [
+        1,
+        3,
+        2,
+        0,
+        4
+      ],
+      "matching": {
+        "2": 1,
+        "0": 2,
+        "1": 0,
+        "4": 3,
+        "3": 4
+      }
+    },
+    {
+      "report": [
+        1,
+        2,
+        3,
+        0,
+        4
+      ],
+      "matching": {
+        "2": 1,
+        "0": 2,
+        "1": 0,
+        "4": 3,
+        "3": 4
+      }
+    },
+    {
+      "report": [
+        3,
+        1,
+        2,
+        0,
+        4
+      ],
+      "matching": {
+        "4": 3,
+        "0": 2,
+        "1": 0,
+        "2": 1,
+        "3": 4
+      }
+    },
+    {
+      "report": [
+        3,
+        2,
+        1,
+        0,
+        4
+      ],
+      "matching": {
+        "4": 3,
+        "0": 2,
+        "1": 0,
+        "2": 1,
+        "3": 4
+      }
+    },
+    {
+      "report": [
+        2,
+        1,
+        3,
+        0,
+        4
+      ],
+      "matching": {
+        "0": 2,
+        "1": 0,
+        "4": 3,
+        "2": 1,
+        "3": 4
+      }
+    },
+    {
+      "report": [
+        2,
+        3,
+        1,
+        0,
+        4
+      ],
+      "matching": {
+        "0": 2,
+        "1": 0,
+        "4": 3,
+        "2": 1,
+        "3": 4
+      }
+    }
+  ],
+  "published_expected_rank_ABC": 2.6666666666666665
+}

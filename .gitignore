@@ -46,3 +46,6 @@ Desktop.ini
 # Logs and temporary files
 *.log
 *.tmp
+
+# Large experiment diagnostic files
+*_diagnostics.jsonl

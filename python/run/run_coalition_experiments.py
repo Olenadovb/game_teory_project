@@ -6,6 +6,7 @@ No third-party dependencies. Run from the repository root, e.g.:
 import argparse
 import csv
 import json
+from itertools import permutations
 import math
 from pathlib import Path
 import random
@@ -180,6 +181,80 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
+def independent_stable(match, men, women):
+    """Independent blocking-pair oracle for complete bijective matchings."""
+    inverse = {w: m for m, w in match.items()}
+    return not any(
+        men[m].index(w) < men[m].index(match[m])
+        and women[w].index(m) < women[w].index(inverse[w])
+        for m in men for w in women
+    )
+
+
+def independent_cycles(men, base):
+    """Independent exhaustive cycle oracle; only for small markets."""
+    ids = sorted(men)
+    return [c for k in range(2, len(ids) + 1)
+            for c in permutations(ids, k) if c[0] == min(c)
+            and all(men[m].index(base[c[(i + 1) % k]])
+                    < men[m].index(base[m]) for i, m in enumerate(c))]
+
+
+def inspect_diagnostic(n, seed, cabal):
+    if n > 7:
+        raise ValueError("Exhaustive diagnostics limited to n <= 7")
+    men, women = generate_preferences(n, seed)
+    base = gale_shapley(men, women)
+    r = execute_coalition(men, women, base, cabal)
+    reports = r['reported_preferences']
+    ids = sorted(men)
+    possible = [dict(zip(ids, p)) for p in permutations(sorted(women))]
+    stable_true = [m for m in possible if independent_stable(m, men, women)]
+    stable_reported = [m for m in possible if independent_stable(m, reports, women)]
+    all_cycles = independent_cycles(men, base)
+    hopeless = set(ids) - {m for c in all_cycles for m in c}
+    # Independent verification of Definition 2 using the intended allocation.
+    target = r['target_matching']
+    expected_moves = {}
+    for m in ids:
+        moved = [target[j] for j in cabal
+                 if men[m].index(target[j]) < men[m].index(target[m])
+                 and women[target[j]].index(m) < women[target[j]].index(j)]
+        if moved:
+            expected_moves[m] = set(moved)
+    assert expected_moves == {m: set(x) for m, x in r['accomplices'].items()}
+    assert base in stable_true and target in stable_reported
+    assert r['new_matching'] in stable_reported
+    for prefs, best, matchings in [(men, base, stable_true),
+                                   (reports, r['new_matching'], stable_reported)]:
+        assert all(prefs[m].index(best[m]) <= prefs[m].index(s[m])
+                   for m in ids for s in matchings)
+    print(f'\nn={n}, seed={seed}, cabal={cabal}')
+    print('All cycles:', all_cycles)
+    print('Hopeless:', sorted(hopeless))
+    print('Accomplices and demotions:', r['accomplices'])
+    print('Stable reported matchings:', len(stable_reported))
+    print('Man | baseline partner | target partner | actual partner | true ranks before -> after')
+    for m in ids:
+        print(f'{m:3} | {base[m]:16} | {target[m]:14} | {r["new_matching"][m]:14} | '
+              f'{men[m].index(base[m])+1} -> {men[m].index(r["new_matching"][m])+1}')
+    print('Target realized:', target == r['new_matching'])
+    print('Hopeless accomplices:', sorted(hopeless & set(expected_moves)))
+    print('Independent checks: PASS')
+    return r, hopeless
+
+
+
+def run_known_diagnostics():
+    """Reproduce two previously observed deviations from the paper."""
+    t2, _ = inspect_diagnostic(7, 59, [5, 6])
+    assert not t2['target_realized'] and t2['no_man_worse'] and t2['all_cabal_improved']
+    t4, h = inspect_diagnostic(5, 50, [0, 3])
+    assert t4['target_realized'] and not (h & set(t4['accomplices']))
+    other, h = inspect_diagnostic(5, 50, [2, 3])
+    assert h & set(other['accomplices'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sizes', nargs='+', type=int, default=[3, 5, 10, 20, 50, 100])
@@ -187,7 +262,18 @@ def main():
     parser.add_argument('--seed', type=int, default=42, help='master RNG seed')
     parser.add_argument('--output-dir', type=Path, default=ROOT / 'outputs')
     parser.add_argument('--figure2-only', action='store_true')
+    parser.add_argument('--diagnostics-only', action='store_true',
+                        help='Run the independent exhaustive regression cases only')
+    parser.add_argument('--skip-diagnostics', action='store_true',
+                        help='Skip exhaustive checks of the known small cases')
+    parser.add_argument('--inspect-flagged', type=int, default=0,
+                        help='Independently inspect up to this many new flagged cases with n <= 7')
     args = parser.parse_args()
+    if args.inspect_flagged < 0:
+        parser.error('inspect-flagged must be nonnegative')
+    if args.diagnostics_only:
+        run_known_diagnostics()
+        return
     if args.trials < 1 or any(n < 1 for n in args.sizes):
         parser.error('sizes and trials must be positive')
     if len(set(args.sizes)) != len(args.sizes):
@@ -195,9 +281,12 @@ def main():
     run_figure2()
     if args.figure2_only:
         return
+    if not args.skip_diagnostics:
+        run_known_diagnostics()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     all_rows, summaries = [], []
     diagnostic_count = 0
+    inspected_count = 0
     with (args.output_dir / 'coalition_diagnostics.jsonl').open('w', encoding='utf-8') as f:
         for n in args.sizes:
             # Independent stream per n
@@ -210,6 +299,10 @@ def main():
                 if diagnostic is not None:
                     f.write(json.dumps(diagnostic, sort_keys=True) + '\n')
                     diagnostic_count += 1
+                    if (inspected_count < args.inspect_flagged and n <= 7
+                            and diagnostic['result'] is not None):
+                        inspect_diagnostic(n, seed, diagnostic['result']['cabal'])
+                        inspected_count += 1
             summary = summarize(rows)
             summaries.append(summary)
             all_rows.extend(rows)
