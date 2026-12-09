@@ -144,63 +144,231 @@ python python/plot/plot_baseline_results.py
 
 The plotting script reads the saved results and does not rerun the experiments.
 
----
-
 ## 6. Coalition Manipulation
-
-<!-- Olena: complete this section using the actual coalition implementation and saved results. -->
 
 ### 6.1 Method
 
-<!-- Describe the envy graph, cabals, accomplices, how reported lists are constructed, and the target matching. Mention the relevant results from Sections 3–4 and Appendix A of Huang (2006). -->
+We implemented the coalition strategy from Section 3 and Appendix A of Huang (2006) in `src/stable_matching/coalition.py`.
+
+After computing the truthful matching $M_0$, we built a directed **envy graph**. An edge from man $i$ to man $j$ means that $i$ prefers the partner of $j$ to his own partner in $M_0$.
+
+- A **cabal** is a directed cycle in this graph. Each member would prefer the baseline partner of the next member in the cycle.
+- **Accomplices** are men whose preferences could prevent the intended exchange. They may also belong to the cabal.
+- **Hopeless men** are men who do not belong to any directed envy cycle.
+
+We used DFS to select one cabal and strongly connected components to identify all cabalists and hopeless men.
+
+For the selected cabal, we constructed a target matching by exchanging the partners along the cycle. We identified accomplices by checking which men could block this exchange. In their reported lists, we moved the relevant women below their original partners, preserving the order of the other women. Then ran Gale–Shapley and compared the actual matching $M_s$ with both $M_0$ and the target matching.
 
 ### 6.2 Experiments
 
-<!-- State market sizes, trials, seed, and the exact command used to generate coalition results. Explain how the code reproduces Figure 2. -->
+First, we reproduced Figure 2 of the paper using the preferences stored in `data/figure2.json`.
+
+```bash
+python python/run/run_coalition_experiments.py --figure2-only
+```
+
+The selected cabal consists of men B and D, with A and E as accomplices. A demotes woman b, and E demotes women d and b. B and D improve from their third choice to their first choice; A, C and E keep their original partners. The resulting matching is stable under the reported preferences, but not under the true preferences.
+
+Next, we generated 1,000 random preference profiles for each market size $n \in \{3,5,10,20,50,100\}$ (6,000 markets in total). Selected the first cabal found by DFS in each market, if no cabal was found, the baseline matching was kept.
+
+```bash
+python python/run/run_coalition_experiments.py --trials 1000 --sizes 3 5 10 20 50 100 --seed 42 --output-dir outputs/results/coalition
+```
+
+The runner saves per-market results in `coalition_trials.csv` and aggregated results in `coalition_results.csv`.
 
 ### 6.3 Results
 
-<!-- Add a concise table with the main coalition statistics and 1–2 useful figures from outputs/results/coalition/figures/. Explain the main finding in plain English. -->
+| Market size $n$ | Markets with a cabal | Mean cabal size | Mean rank gain per cabal member | Men improved (cabal markets) |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 29 (2.9%) | 2.00 | 1.00 | 66.7% |
+| 5 | 144 (14.4%) | 2.16 | 1.34 | 43.2% |
+| 10 | 479 (47.9%) | 2.56 | 2.09 | 26.1% |
+| 20 | 847 (84.7%) | 3.22 | 2.84 | 17.0% |
+| 50 | 995 (99.5%) | 4.86 | 3.98 | 11.6% |
+| 100 | 1,000 (100%) | 6.61 | 4.95 | 8.4% |
+
+In total, we found a cabal in **3,494 of 6,000 markets**. Every selected cabal member received a better partner, and no man became worse off in any trial.
+
+![Probability of finding a cabal](outputs/results/coalition/figures/01_coalition_probability.png)
+
+*Figure 4. Share of markets containing a cabal, with 95% Wilson confidence intervals.*
+
+Cabals became more common as the market size increased. However, the selected cabal represented a smaller share of the whole market, so the proportion of men who improved in markets with a cabal decreased.
+
+![Rank improvement by group](outputs/results/coalition/figures/06_rank_improvement.png)
+
+*Figure 5. Mean true partner-rank gain for selected cabal members and for all men. Positive values indicate improvement.*
+
+The main benefit was concentrated among cabal members. Their average gain increased from 1.00 rank position at $n=3$ to 4.95 at $n=100$. Many accomplices changed their lists without improving their own outcomes, which illustrates the motivation problem discussed in Section 4 of the paper.
 
 ### 6.4 Diagnostics and Limitations
 
-<!-- Explain any recorded mismatches with the paper carefully: which claim or example, what was checked, and what the code actually found. Do not present diagnostic flags as proofs that the whole paper is wrong. -->
+We also checked the more specific claims of the paper.
+
+- **Theorem 2:** In 417 of the 3,494 cabal markets (11.9%), the actual matching differed from the intended exchange. All selected cabal members still improved and no man became worse off, but the exact target was not always obtained.
+- **Lemma 3:** Every tested market contained at least one hopeless man, as expected.
+- **Theorem 4:** In 1,071 of the 3,494 cabal markets (30.7%), the selected coalition had no hopeless accomplice. This differs from the stated claim that every coalition requires one.
+
+We independently checked two small examples by enumerating all possible matchings and envy cycles:
+
+```bash
+python python/run/run_coalition_experiments.py --diagnostics-only
+```
 
 ## 7. Victim Strategy and Randomized Alliances
 
-<!-- Olena: complete this section using the victim implementation and the saved results. -->
-
 ### 7.1 Method
 
-<!-- Explain victim–benefiter pairs, the modified preference report, and the idea of randomized alliances from Section 5. -->
+We implemented the victim strategy from Section 5 of the paper in `src/stable_matching/victim.py`.
+
+A **victim** is a man who is willing to receive a worse partner in order to help another man, called the **benefiter**. We first found ordered victim–benefiter pairs satisfying the conditions of Lemma 4:
+
+- the victim prefers his own baseline partner to the benefiter's partner;
+- the benefiter prefers the victim's baseline partner to his own;
+- the benefiter's partner prefers the victim to any third man who ranks her above his own baseline partner.
+
+The victim moves the benefiter's partner directly above his own baseline partner in his reported list. All other preferences remain truthful. After running Gale–Shapley, we checked whether the victim received the intended partner, the benefiter improved, and all other men were no worse off.
+
+For an alliance of $k$ men, we selected one victim action with probability $1/k$. Using the actual matching from each action, we calculated each member's expected true partner rank and the probability of receiving a worse partner than in $M_0$. An alliance was considered successful only if **every member** strictly improved his expected rank.
 
 ### 7.2 Experiments and Results
 
-<!-- Describe Figure 3 reproduction, random-market setup, main metrics, a results table, and selected figures from outputs/results/victim/figures/. -->
+We first tested Figure 3 from Huang's paper using the original preference lists in `data/figure3.json`.
+
+```bash
+python python/run/run_victim_experiments.py --figure3-only --output-dir outputs/results/victim
+```
+
+The truthful baseline matching was reproduced, but one of the three proposed victim actions gave a different outcome. For the uniform alliance involving A, B and C, the expected ranks were:
+
+| Man | Baseline rank | Expected rank in paper | Expected rank in our implementation |
+| --- | ---: | ---: | ---: |
+| A | 3 | 2.67 | 2.67 |
+| B | 3 | 2.67 | 3.00 |
+| C | 3 | 2.67 | 3.67 |
+
+Only A improved in expectation. B remained unchanged and C became worse off.
+
+We also ran Monte Carlo experiments using the same market sizes, 1,000 trials per size and seed `42` as in the coalition experiment. We tested one randomly sampled candidate pair per market, where available, and evaluated the first candidate alliance found by DFS.
+
+```bash
+python python/run/run_victim_experiments.py --trials 1000 --sizes 3 5 10 20 50 100 --seed 42 --pairs-per-trial 1 --output-dir outputs/results/victim
+```
+
+| Market size $n$ | Markets with a candidate pair | Lemma 4 passed (tested pairs) | Candidate alliances | Successful selected alliances |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 770 | 730/770 (94.8%) | 0 | 0 |
+| 5 | 955 | 824/955 (86.3%) | 0 | 0 |
+| 10 | 1,000 | 722/1,000 (72.2%) | 19 | 0 |
+| 20 | 1,000 | 580/1,000 (58.0%) | 104 | 0 |
+| 50 | 1,000 | 454/1,000 (45.4%) | 353 | 0 |
+| 100 | 1,000 | 375/1,000 (37.5%) | 604 | 0 |
+
+Of 5,725 tested pairs, 3,685 satisfied all three conclusions of Lemma 4. The availability of candidate pairs increased with market size, but the proportion satisfying all conclusions decreased.
+
+![Verification of Lemma 4](outputs/results/victim/figures/02_lemma4_verification.png)
+
+*Figure 6. Share of tested victim pairs satisfying the individual conclusions of Lemma 4 and all three together.*
+
+![Victim loss and benefiter gain](outputs/results/victim/figures/03_victim_loss_benefiter_gain.png)
+
+*Figure 7. Average rank loss of the victim and average rank gain of the benefiter across tested pairs.*
+
+In larger markets the victim's average loss increased substantially, while the benefiter's average gain remained smaller.None of the selected uniform alliances gave every member a strictly better expected rank. 
+
+The results are saved in `victim_trials.csv`, `victim_pairs.csv`, `victim_results.csv` and `figure3_result.json`.
 
 ### 7.3 Limitations
 
-<!-- Explain the observed Figure 3 discrepancy, including the exact matching/stability check, if this is part of the final analysis. -->
+In Figure 3, the action A → C uses A's reported list `bdcae`, the intended exchange gives  creates a blocking pair. We verified its reported stability and men-optimality by independently enumerating all stable matchings for this example. That is why the published expected ranks were not reproduced.
+
+Our randomized experiment evaluated only one selected cycle per market and uniform probabilities, expected rank is also a particular numerical measure of preference.
 
 ## 8. Random Stable Matching
 
-<!-- Olena: complete this section using the Section 6 implementation and saved results. -->
-
 ### 8.1 Method
 
-<!-- Explain how stable matchings are enumerated, how the random outcome is defined, and which probabilities/expected ranks are compared. -->
+We implemented the strategy from Section 6 of Huang's paper in `src/stable_matching/random_stable.py`.
+
+Instead of always using the men-optimal Gale–Shapley matching, this mechanism selects one of the stable matchings with equal probability.
+
+We applied the modified coalition strategy of Theorem 7: cabal members place their intended partner first and their baseline partner second, while accomplices outside the cabal place the women to be demoted immediately below their baseline partner. We preserve the original order within the remaining preference blocks.
+
+We enumerated the stable matchings under truthful and modified reports, and compared:
+
+- the number of stable matchings before and after manipulation;
+- whether the original stable matchings were preserved;
+- each man's expected true partner rank;
+- the probability of receiving a partner ranked among his first $k$ choices (top-$k$ probability).
+
+For each lottery, every stable matching in that set has equal probability. This allows us to calculate expected ranks and top-$k$ probabilities exactly, without repeatedly sampling random outcomes.
 
 ### 8.2 Experiments and Results
 
-<!-- Add market sizes, trial count, exact execution command, key table, and selected figures from outputs/results/random_stable/figures/. -->
+We used Figure 2 from the paper and a generated $4 \times 4$ example in `data/random_stable_example.json`.
+
+In Figure 2, the number of stable matchings increased from one to two. B and D improved their expected ranks from 3 to 2, while accomplices A and E remained unchanged.
+
+In the generated example, the number of stable matchings increased from two to three. Accomplice D improved his expected rank from $5/2$ to $7/3$, and his probability of receiving a top-2 partner increased from $1/2$ to $2/3$. This illustrates how an accomplice can benefit even when he does not gain under the deterministic coalition strategy.
+
+We generated 100 random preference profiles per market size $n \in \{3,4,5,6,7\}$ using seed `42`. We chose small markets because exact enumeration has factorial complexity.
+
+```bash
+python python/run/run_random_stable_experiments.py --trials 100 --sizes 3 4 5 6 7 --seed 42
+```
+
+| Market size $n$ | Markets with a cabal | Mean stable matchings before | Mean stable matchings after | Helpers improved |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 3 | 1.00 | 2.00 | 0/3 |
+| 4 | 7 | 1.43 | 2.43 | 3/7 |
+| 5 | 15 | 1.47 | 2.47 | 3/17 |
+| 6 | 30 | 1.50 | 2.53 | 6/36 |
+| 7 | 29 | 2.00 | 3.07 | 15/39 |
+
+The averages in the table are calculated over markets containing a cabal. We found a cabal in **84 of 500 markets**. In all 84 markets, the original stable matchings were preserved and at least one new stable matching was created.
+
+![Number of stable matchings](outputs/results/random_stable/figures/01_stable_matching_counts.png)
+
+*Figure 8. Mean number of stable matchings under truthful and modified preferences in markets with a selected cabal.*
+
+![Expected rank outcomes of helpers](outputs/results/random_stable/figures/05_helper_outcomes.png)
+
+*Figure 9. Share of accomplices outside the cabal whose expected true partner rank improved, stayed the same or became worse.*
+
+Of 102 helper observations, **27 improved their expected ranks**, 75 remained unchanged and none became worse off. Thus, random stable matching provides a possible additional incentive for accomplices.
+
+The experiment results are saved in `random_stable_trials.csv`, `random_stable_results.csv` and `random_stable_examples.json`.
 
 ### 8.3 Checks and Limitations
 
-<!-- Explain which theoretical statements were checked and any qualifications in the diagnostics. -->
+We checked the following properties in the 84 markets with a selected cabal:
+
+- **Theorem 6:** preservation of the original stable set and the order condition on newly created matchings;
+- preservation of the women-optimal matching;
+- **Theorem 7:** every coalition member obtains a partner at least as preferred as his truthful men-optimal partner in every newly created stable matching;
+- **Corollary 2:** the new top-$k$ probabilities are at least as high as the original probabilities for each coalition member and every rank cutoff $k$.
+
+Theorem 7 and Corollary 2 were checked only when the Section 3 strategy realized the selected target matching. All 84 markets met this condition and passed the implemented checks. We did not implement the full rotation-based proof of Theorem 6.
+
+New matchings are stable with respect to the reported preferences but may be unstable with respect to the true preferences. Moreover, the results depend on the uniform selection of stable matchings and on the particular coalition construction. Exact enumeration also limits the experiments to small markets.
+
+The coalition, victim and random stable matching plots can all be reproduced from the saved result files without rerunning the experiments:
+
+```bash
+python python/plot/plot_results.py --strategy all --input-dir outputs/results
+```
 
 ## 9. Overall Discussion and Conclusion
 
-<!-- Complete together after Sections 6–8 are ready. Compare individual manipulation with coordinated strategies. State what the replication supports, what differs from the paper, and the main limitations. Keep this section short. -->
+Our experiments supported the main distinction between individual and coordinated manipulation in the men-proposing Gale–Shapley algorithm. None of the 125,000 individual preference reports improved the selected man's partner, and all experimental checks of Lemmas 1 and 2 passed.
+
+The coalition experiments showed that cooperation can improve the partners of selected cabal members without making other men worse off. However, accomplices may need to change their preferences without receiving a direct benefit. Identified cases where the exact target matching or the claimed requirement of a hopeless accomplice did not hold.
+
+The victim strategy introduced a possible way to reward cooperation through randomization, but it also introduced risk. Our reproduction of Figure 3 differed from the published outcome, and none of the selected uniform alliances in the random-market experiment improved every member's expected rank.
+
+Random stable matching offered another approach: changing the preference lists expanded the set of stable matchings and sometimes improved the expected outcomes of accomplices. All implemented checks of the relevant Section 6 properties passed on the eligible markets.
 
 ## Contributions
 

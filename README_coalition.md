@@ -101,14 +101,6 @@ python python/plot/plot_results.py --strategy coalition --input-dir outputs/pilo
 ```
 
 
-### 6. Inspect theorem diagnostics
-
-```bash
-python python/analyze/analyze_coalition_diagnostics.py
-```
-
-This reproduces two small cases and independently checks stable matchings and envy cycles by exhaustive enumeration.
-
 ## Main results
 
 In the 6,000-trial experiment, 3,494 markets contained a cabal. The observed coalition frequency increased from 2.9% at `n = 3` to 100% at `n = 100`. All selected cabal members improved their true partner ranks, no man became worse off, and every market contained at least one hopeless man.
